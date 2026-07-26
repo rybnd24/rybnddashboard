@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ryan Bandonil — Call Performance Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+
+* { box-sizing: border-box; }
+:root{
+  --bg:#08111c;
+  --panel:#0e1c2b;
+  --panel-2:#122436;
+  --border:#1e3348;
+  --text:#eaf2f8;
+  --dim:#8fa5ba;
+  --dim-2:#6d859c;
+  --teal:#17bfa5;
+  --blue:#4c8dff;
+  --amber:#f0a93b;
+  --violet:#9b7bff;
+  --good:#2fbf6a;
+  --warn:#f0a93b;
+  --bad:#e5566d;
+}
+html.light{
+  --bg:#f3f6fa;
+  --panel:#ffffff;
+  --panel-2:#eef2f7;
+  --border:#dce4ec;
+  --text:#16283a;
+  --dim:#54687c;
+  --dim-2:#7893a8;
+  --teal:#0e9c86;
+  --blue:#2f6fe0;
+  --amber:#b9790a;
+  --violet:#7358d6;
+  --good:#1f9c57;
+  --warn:#b9790a;
+  --bad:#c93450;
+}
+html.light body{
+  background:
+    radial-gradient(1200px 500px at 15% -10%, rgba(14,156,134,0.07), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(47,111,224,0.06), transparent 55%),
+    var(--bg);
+}
+html.light .scanline{ opacity:0.12; }
+html.light .rep-avatar{ color:#ffffff; }
+html.light .kpi-value span{ color:var(--text); }
+html,body{ margin:0; padding:0; background:var(--bg); color:var(--text); font-family:'Inter',sans-serif; transition:background .2s ease, color .2s ease; }
+body{
+  background:
+    radial-gradient(1200px 500px at 15% -10%, rgba(23,191,165,0.10), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(76,141,255,0.08), transparent 55%),
+    var(--bg);
+  min-height:100vh;
+}
+.scanline{ position:fixed; inset:0; pointer-events:none; z-index:50;
+  background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 3px);
+  mix-blend-mode:overlay; opacity:0.35;
+}
+.topbar{ display:flex; align-items:center; justify-content:space-between; padding:22px 40px 18px; border-bottom:1px solid var(--border); flex-wrap:wrap; gap:14px; }
+.brand{ display:flex; align-items:center; gap:12px; }
+.brand-title{ font-family:'Space Grotesk',sans-serif; font-weight:700; letter-spacing:0.06em; font-size:14px; color:var(--text); }
+.brand-title span{ color:var(--teal); }
+.brand-sub{ font-size:11.5px; color:var(--dim-2); margin-top:2px; letter-spacing:0.02em; }
+.rep-card{ display:flex; align-items:center; gap:10px; background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:8px 16px 8px 8px; }
+.rep-avatar{ width:38px; height:38px; border-radius:9px; background:linear-gradient(135deg,var(--teal),var(--blue)); display:flex; align-items:center; justify-content:center; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13px; color:#04141c; }
+.rep-name{ font-weight:600; font-size:13.5px; }
+.rep-role{ font-size:11px; color:var(--dim-2); }
+
+.cycle-nav{ display:flex; gap:10px; padding:18px 40px 0; overflow-x:auto; }
+.cycle-btn{ background:var(--panel); border:1px solid var(--border); border-radius:11px; padding:10px 18px; color:var(--dim); cursor:pointer; display:flex; flex-direction:column; align-items:flex-start; gap:2px; transition:all .15s ease; font-family:'Inter',sans-serif; min-width:150px; }
+.cycle-btn:hover{ border-color:var(--teal); color:var(--text); }
+.cycle-btn.active{ background:linear-gradient(180deg, rgba(23,191,165,0.14), rgba(23,191,165,0.03)); border-color:var(--teal); color:var(--text); }
+.cb-num{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13.5px; letter-spacing:0.03em; }
+.cb-date{ font-size:10.5px; color:var(--dim-2); }
+.cycle-btn.active .cb-date{ color:var(--teal); }
+
+.wrap{ max-width:1240px; margin:0 auto; padding:26px 40px 60px; }
+
+.eyebrow{ font-size:10.5px; letter-spacing:0.14em; color:var(--teal); font-weight:600; margin-bottom:4px; }
+.hero{ margin-bottom:28px; }
+.hero-head{ display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px; margin-bottom:20px; }
+.hero h1{ font-family:'Space Grotesk',sans-serif; font-size:26px; margin:0; font-weight:600; letter-spacing:-0.01em; }
+.universe-chip{ background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:12px 18px; display:flex; gap:22px; }
+.uc-row{ display:flex; flex-direction:column; font-size:10.5px; color:var(--dim-2); gap:4px; }
+.uc-row b{ font-family:'JetBrains Mono',monospace; font-size:15px; color:var(--text); font-weight:600; }
+
+.kpi-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.kpi-card{ background:linear-gradient(180deg,var(--panel-2),var(--panel)); border:1px solid var(--border); border-radius:16px; padding:20px; position:relative; overflow:hidden; }
+.kpi-top{ display:flex; flex-direction:column; gap:4px; margin-bottom:6px; }
+.kpi-label{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:14px; }
+.kpi-tag{ font-size:10.5px; color:var(--dim-2); font-family:'JetBrains Mono',monospace; }
+.kpi-body{ position:relative; display:flex; align-items:center; justify-content:center; margin:8px 0; }
+.ring{ width:140px; height:140px; transform:rotate(-90deg); }
+.ring-track{ fill:none; stroke:rgba(255,255,255,0.06); stroke-width:10; }
+.ring-fill{ fill:none; stroke-width:10; stroke-linecap:round; transition:stroke-dashoffset 0.8s cubic-bezier(.4,0,.2,1), stroke 0.4s ease; }
+.kpi-value{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+.kpi-value span{ font-family:'Space Grotesk',sans-serif; font-size:28px; font-weight:700; }
+.kpi-trend{ text-align:center; font-size:11.5px; font-family:'JetBrains Mono',monospace; }
+.tr-up{ color:var(--good); } .tr-down{ color:var(--bad); } .tr-flat{ color:var(--dim-2); }
+
+.panel{ background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:22px 24px; margin-bottom:22px; }
+.panel-head{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px; }
+.panel-head h2{ font-family:'Space Grotesk',sans-serif; font-size:16px; margin:0; font-weight:600; }
+.panel-head h2 .dim{ color:var(--dim-2); font-weight:400; font-size:13px; }
+
+.legend{ display:flex; gap:14px; }
+.leg-item{ display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--dim); font-family:'JetBrains Mono',monospace; }
+.leg-item i{ width:9px; height:9px; border-radius:3px; display:inline-block; }
+
+.group-grid{ display:grid; grid-template-columns:1.1fr 1.4fr; gap:22px; align-items:center; }
+.group-chart-wrap{ background:var(--panel-2); border:1px solid var(--border); border-radius:12px; padding:16px; }
+
+.data-table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+.data-table th{ text-align:left; font-family:'JetBrains Mono',monospace; font-weight:500; font-size:10.5px; letter-spacing:0.03em; color:var(--dim-2); padding:8px 10px; border-bottom:1px solid var(--border); text-transform:uppercase; }
+.data-table td{ padding:9px 10px; border-bottom:1px solid rgba(255,255,255,0.04); font-family:'Inter',sans-serif; color:var(--text); }
+.data-table tbody tr:hover{ background:rgba(255,255,255,0.02); }
+.row-total{ font-weight:700; background:rgba(23,191,165,0.05); }
+.row-total td{ color:var(--teal); border-top:1px solid var(--border); }
+.pill{ display:inline-block; padding:3px 10px; border-radius:20px; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600; background:color-mix(in srgb, var(--pc) 18%, transparent); color:var(--pc); border:1px solid color-mix(in srgb, var(--pc) 40%, transparent); }
+.empty{ text-align:center; color:var(--dim-2); padding:20px; }
+
+.cellbar{ position:relative; display:inline-block; width:52px; height:5px; border-radius:3px; background:rgba(255,255,255,0.07); margin-right:8px; overflow:hidden; vertical-align:middle; }
+.cellbar i{ position:absolute; left:0; top:0; bottom:0; border-radius:3px; }
+
+.seg{ display:flex; background:var(--panel-2); border:1px solid var(--border); border-radius:10px; padding:3px; gap:2px; }
+.seg-btn{ background:transparent; border:none; color:var(--dim); font-family:'Inter',sans-serif; font-size:12px; font-weight:600; padding:7px 14px; border-radius:8px; cursor:pointer; transition:all .15s ease; }
+.seg-btn.active{ background:var(--teal); color:#04141c; }
+
+.class-tabs{ display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+.class-tab{ background:var(--panel-2); border:1px solid var(--border); color:var(--dim); padding:8px 16px; border-radius:9px; cursor:pointer; font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:600; transition:all .15s ease; }
+.class-tab:hover{ color:var(--text); }
+.class-tab.active{ background:linear-gradient(135deg, rgba(23,191,165,0.18), rgba(76,141,255,0.10)); border-color:var(--teal); color:var(--text); }
+
+.spec-grid{ display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+.spec-chart-wrap{ background:var(--panel-2); border:1px solid var(--border); border-radius:12px; padding:16px; min-height:320px; }
+.spec-table-wrap{ align-self:start; }
+
+.trend-wrap{ background:var(--panel-2); border:1px solid var(--border); border-radius:12px; padding:18px; }
+
+.topbar-right{ display:flex; align-items:center; gap:12px; }
+.topbar-controls{ display:flex; align-items:center; gap:8px; }
+.icon-btn{ width:38px; height:38px; border-radius:10px; background:var(--panel); border:1px solid var(--border); color:var(--dim); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all .15s ease; flex-shrink:0; }
+.icon-btn:hover{ border-color:var(--teal); color:var(--text); }
+.edit-btn{ height:38px; padding:0 16px; border-radius:10px; background:var(--panel); border:1px solid var(--border); color:var(--dim); font-family:'Inter',sans-serif; font-weight:600; font-size:12.5px; cursor:pointer; display:flex; align-items:center; gap:7px; transition:all .15s ease; }
+.edit-btn:hover{ border-color:var(--teal); color:var(--text); }
+.edit-btn.active{ background:linear-gradient(135deg, rgba(23,191,165,0.18), rgba(76,141,255,0.10)); border-color:var(--teal); color:var(--text); }
+
+.editable-text[contenteditable="true"]{ outline:1px dashed color-mix(in srgb, var(--teal) 55%, transparent); outline-offset:3px; border-radius:4px; cursor:text; }
+.editable-text[contenteditable="true"]:hover{ background:rgba(23,191,165,0.06); }
+.editable-text[contenteditable="true"]:focus{ outline:1px solid var(--teal); background:rgba(23,191,165,0.09); }
+.text-edit-banner{ display:none; text-align:center; font-family:'JetBrains Mono',monospace; font-size:11.5px; color:var(--teal); background:rgba(23,191,165,0.08); border-bottom:1px solid var(--border); padding:8px 12px; }
+.text-edit-banner.show{ display:block; }
+
+.edit-overlay{ display:none; position:fixed; inset:0; background:rgba(4,10,16,0.65); backdrop-filter:blur(2px); z-index:200; align-items:center; justify-content:center; padding:24px; }
+.edit-modal{ width:100%; max-width:760px; max-height:85vh; background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:22px 24px; display:flex; flex-direction:column; gap:12px; box-shadow:0 20px 60px rgba(0,0,0,0.4); }
+.edit-modal-head{ display:flex; align-items:center; justify-content:space-between; }
+.edit-modal-head h3{ font-family:'Space Grotesk',sans-serif; font-size:16px; margin:0; font-weight:600; }
+.edit-close{ background:transparent; border:none; color:var(--dim-2); font-size:20px; cursor:pointer; line-height:1; padding:4px; }
+.edit-close:hover{ color:var(--text); }
+.edit-hint{ font-size:12px; color:var(--dim-2); margin:0; }
+#editArea{ flex:1; min-height:360px; background:var(--panel-2); border:1px solid var(--border); border-radius:10px; color:var(--text); font-family:'JetBrains Mono',monospace; font-size:12px; line-height:1.5; padding:14px; resize:vertical; }
+#editArea:focus{ outline:1px solid var(--teal); }
+.edit-actions{ display:flex; align-items:center; justify-content:flex-end; gap:10px; }
+.edit-error{ margin-right:auto; font-size:12px; color:var(--bad); font-family:'JetBrains Mono',monospace; }
+.edit-cancel, .edit-apply{ border-radius:9px; padding:9px 18px; font-family:'Inter',sans-serif; font-weight:600; font-size:12.5px; cursor:pointer; border:1px solid var(--border); }
+.edit-cancel{ background:transparent; color:var(--dim); }
+.edit-cancel:hover{ color:var(--text); }
+.edit-apply{ background:var(--teal); color:#04141c; border-color:var(--teal); }
+.edit-apply:hover{ filter:brightness(1.08); }
+
+.footer{ text-align:center; color:var(--dim-2); font-size:11px; padding:24px 0 6px; font-family:'JetBrains Mono',monospace; letter-spacing:0.01em; }
+
+@media (max-width: 900px){
+  .kpi-grid{ grid-template-columns:1fr; }
+  .group-grid, .spec-grid{ grid-template-columns:1fr; }
+  .topbar, .wrap{ padding-left:18px; padding-right:18px; }
+}
+
+</style>
+</head>
+<body>
+<div class="scanline"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 40 40" width="34" height="34">
+        <circle cx="20" cy="20" r="18" fill="none" stroke="var(--teal)" stroke-width="1.4" opacity="0.35"/>
+        <circle cx="20" cy="20" r="12.5" fill="none" stroke="var(--teal)" stroke-width="1.4" opacity="0.6"/>
+        <circle cx="20" cy="20" r="4" fill="var(--teal)"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <div class="brand-title editable-text" data-ek="brand-title">CALL PERFORMANCE <span>DASHBOARD</span></div>
+      <div class="brand-sub editable-text" data-ek="brand-sub">NURTUREMED PHARMA INC.</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="topbar-controls">
+      <button class="icon-btn" id="themeToggle" title="Toggle light / dark theme" aria-label="Toggle theme">
+        <svg id="themeIconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        <svg id="themeIconSun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+      </button>
+      <button class="edit-btn" id="editToggle" title="Edit dashboard data">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+        Edit Data
+      </button>
+      <button class="edit-btn" id="textEditToggle" title="Edit dashboard labels and text">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"></path><path d="M9 20h6"></path><path d="M12 4v16"></path></svg>
+        <span id="textEditLabel">Edit Text</span>
+      </button>
+    </div>
+    <div class="rep-card">
+      <div class="rep-avatar">RB</div>
+      <div class="rep-info">
+        <div class="rep-name editable-text" data-ek="rep-name">Ryan Bandonil</div>
+        <div class="rep-role editable-text" data-ek="rep-role">PMR-MM102CA.SOUTH CALOOCAN/VALENZUELA</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="edit-overlay" id="editOverlay">
+  <div class="edit-modal">
+    <div class="edit-modal-head">
+      <h3>Edit Dashboard Data</h3>
+      <button class="edit-close" id="editClose" aria-label="Close">&times;</button>
+    </div>
+    <p class="edit-hint">Edit the raw cycle data as JSON, then apply to refresh every chart, KPI, and table on the dashboard. Changes are saved automatically and will still be here next time you open this dashboard.</p>
+    <textarea id="editArea" spellcheck="false"></textarea>
+    <div class="edit-actions">
+      <span class="edit-error" id="editError"></span>
+      <button class="edit-cancel" id="editReset" title="Discard saved edits and restore the original figures">Reset to Original</button>
+      <button class="edit-cancel" id="editCancel">Cancel</button>
+      <button class="edit-apply" id="editApply">Apply Changes</button>
+    </div>
+  </div>
+</div>
+
+<div class="text-edit-banner" id="textEditBanner">Text edit mode is on — click any underlined label or heading to edit it. Your changes save automatically as you click away. <a href="#" id="textResetBtn" style="color:inherit;text-decoration:underline;">Reset all text to original</a>. Click "Done" when finished.</div>
+
+<nav class="cycle-nav" id="cycleNav"></nav>
+
+<main class="wrap">
+
+  <section class="hero" id="heroSection">
+    <div class="hero-head">
+      <div>
+        <div class="eyebrow editable-text" data-ek="eyebrow">SELECTED CYCLE</div>
+        <h1 id="cycleLabel">—</h1>
+      </div>
+      <div class="universe-chip">
+        <div class="uc-row"><span class="editable-text" data-ek="uc-universe-label">MD Universe</span><b id="ucUniverse">—</b></div>
+        <div class="uc-row"><span class="editable-text" data-ek="uc-adjlist-label">Adjusted MD List</span><b id="ucAdjList">—</b></div>
+        <div class="uc-row"><span class="editable-text" data-ek="uc-covered-label">MD Covered</span><b id="ucCovered">—</b></div>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card" data-metric="rate">
+        <div class="kpi-top">
+          <span class="kpi-label editable-text" data-ek="kpi-rate-label">Adjusted Call Rate</span>
+          <span class="kpi-tag editable-text" data-ek="kpi-rate-tag">Actual Calls &divide; Adjusted Target</span>
+        </div>
+        <div class="kpi-body">
+          <svg class="ring" viewBox="0 0 140 140">
+            <circle class="ring-track" cx="70" cy="70" r="58"></circle>
+            <circle class="ring-fill" id="ringRate" cx="70" cy="70" r="58"></circle>
+          </svg>
+          <div class="kpi-value"><span id="valRate">0%</span></div>
+        </div>
+        <div class="kpi-trend" id="trendRate"></div>
+      </div>
+
+      <div class="kpi-card" data-metric="reach">
+        <div class="kpi-top">
+          <span class="kpi-label editable-text" data-ek="kpi-reach-label">Adjusted Call Reach</span>
+          <span class="kpi-tag editable-text" data-ek="kpi-reach-tag">MD Covered &divide; Adjusted MD List</span>
+        </div>
+        <div class="kpi-body">
+          <svg class="ring" viewBox="0 0 140 140">
+            <circle class="ring-track" cx="70" cy="70" r="58"></circle>
+            <circle class="ring-fill" id="ringReach" cx="70" cy="70" r="58"></circle>
+          </svg>
+          <div class="kpi-value"><span id="valReach">0%</span></div>
+        </div>
+        <div class="kpi-trend" id="trendReach"></div>
+      </div>
+
+      <div class="kpi-card" data-metric="freq">
+        <div class="kpi-top">
+          <span class="kpi-label editable-text" data-ek="kpi-freq-label">Adjusted Call Frequency</span>
+          <span class="kpi-tag editable-text" data-ek="kpi-freq-tag">Right Frequency &divide; MD List</span>
+        </div>
+        <div class="kpi-body">
+          <svg class="ring" viewBox="0 0 140 140">
+            <circle class="ring-track" cx="70" cy="70" r="58"></circle>
+            <circle class="ring-fill" id="ringFreq" cx="70" cy="70" r="58"></circle>
+          </svg>
+          <div class="kpi-value"><span id="valFreq">0%</span></div>
+        </div>
+        <div class="kpi-trend" id="trendFreq"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2><span class="editable-text" data-ek="group-heading">Group Performance</span> <span class="dim editable-text" data-ek="group-subheading">/ 1X &middot; 2X &middot; 3X</span></h2>
+      <div class="legend" id="groupLegend"></div>
+    </div>
+    <div class="group-grid">
+      <div class="group-chart-wrap"><canvas id="groupChart" height="230"></canvas></div>
+      <div class="group-table-wrap">
+        <table class="data-table" id="groupTable">
+          <thead>
+            <tr><th>Group</th><th>MD Univ.</th><th>MD List</th><th>Adj. List</th><th>Covered</th><th>Right Freq</th><th>Call Rate</th><th>Call Reach</th><th>Call Freq</th></tr>
+          </thead>
+          <tbody id="groupTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2><span class="editable-text" data-ek="spec-heading">Specialization Deep Dive</span> <span class="dim" id="specSub"></span></h2>
+      <div class="seg" id="metricSeg">
+        <button class="seg-btn active" data-metric="rate">Call Rate</button>
+        <button class="seg-btn" data-metric="reach">Call Reach</button>
+        <button class="seg-btn" data-metric="freq">Call Frequency</button>
+      </div>
+    </div>
+    <div class="class-tabs" id="classTabs"></div>
+    <div class="spec-grid">
+      <div class="spec-chart-wrap"><canvas id="specChart" height="280"></canvas></div>
+      <div class="spec-table-wrap">
+        <table class="data-table" id="specTable">
+          <thead id="specTableHead"></thead>
+          <tbody id="specTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2><span class="editable-text" data-ek="trend-heading">Cycle-over-Cycle Trend</span> <span class="dim editable-text" data-ek="trend-subheading">/ Cycle 4 &rarr; Cycle 6</span></h2>
+    </div>
+    <div class="trend-wrap"><canvas id="trendChart" height="110"></canvas></div>
+  </section>
+
+  <footer class="footer editable-text" data-ek="footer-note">
+    Data reflects Adjusted MD List figures (post-realignment universe) for MM102CA &middot; South Caloocan &amp; Valenzuela territory &middot; Principals: NurtureMed, Pediapharma
+  </footer>
+
+</main>
+
+<script>
+const DEFAULT_CYCLES = [{"label": "YEAR 2026 CYCLE 4 (April 2026)", "group_summary": [{"group": "1X", "md_universe": 50, "md_list": 50, "adj_md_list": 50, "md_covered": 8, "right_freq": 8, "adj_call_rate": 0.16, "adj_call_reach": 0.16, "adj_call_freq": 0.16}, {"group": "2X", "md_universe": 110, "md_list": 110, "adj_md_list": 107, "md_covered": 76, "right_freq": 49, "adj_call_rate": 0.582, "adj_call_reach": 0.71, "adj_call_freq": 0.445}, {"group": "3X", "md_universe": 30, "md_list": 30, "adj_md_list": 30, "md_covered": 26, "right_freq": 19, "adj_call_rate": 0.8, "adj_call_reach": 0.867, "adj_call_freq": 0.633}, {"group": "TOTAL", "md_universe": 243, "md_list": 190, "adj_md_list": 187, "md_covered": 110, "right_freq": 76, "adj_call_rate": 0.571, "adj_call_reach": 0.588, "adj_call_freq": 0.4}], "rate": {"1X": {"items": [{"spec": "Mercury Account", "val1": 3, "val2": 25, "pct": 0.12}, {"spec": "Trade Account", "val1": 5, "val2": 25, "pct": 0.2}], "total": {"val1": 8, "val2": 50, "pct": 0.16}}, "2X": {"items": [{"spec": "Pediatrician", "val1": 42, "val2": 65, "pct": 0.646}, {"spec": "OB Gynecologist", "val1": 29, "val2": 60, "pct": 0.483}, {"spec": "Family Medicine", "val1": 14, "val2": 18, "pct": 0.778}, {"spec": "Otorhinolaryngologist", "val1": 11, "val2": 20, "pct": 0.55}, {"spec": "Registered Midwife", "val1": 11, "val2": 19, "pct": 0.579}, {"spec": "General Practitioner", "val1": 10, "val2": 19, "pct": 0.526}], "total": {"val1": 117, "val2": 201, "pct": 0.582}}, "3X": {"items": [{"spec": "Pediatrician", "val1": 22, "val2": 27, "pct": 0.815}, {"spec": "OB Gynecologist", "val1": 13, "val2": 23, "pct": 0.565}, {"spec": "Family Medicine", "val1": 15, "val2": 15, "pct": 1}, {"spec": "Otorhinolaryngologist", "val1": 14, "val2": 15, "pct": 0.933}], "total": {"val1": 64, "val2": 80, "pct": 0.8}}, "2X+3X": {"items": [{"spec": "Pediatrician", "val1": 64, "val2": 92, "pct": 0.696}, {"spec": "OB Gynecologist", "val1": 42, "val2": 83, "pct": 0.506}, {"spec": "Family Medicine", "val1": 29, "val2": 33, "pct": 0.879}, {"spec": "Otorhinolaryngologist", "val1": 25, "val2": 35, "pct": 0.714}, {"spec": "Registered Midwife", "val1": 11, "val2": 19, "pct": 0.579}, {"spec": "General Practitioner", "val1": 10, "val2": 19, "pct": 0.526}], "total": null}}, "reach": {"1X": {"items": [{"spec": "Mercury Account", "val1": 3, "val2": 25, "pct": 0.12}, {"spec": "Trade Account", "val1": 5, "val2": 25, "pct": 0.2}], "total": {"val1": 8, "val2": 50, "pct": 0.16}}, "2X": {"items": [{"spec": "Pediatrician", "val1": 27, "val2": 33, "pct": 0.818}, {"spec": "OB Gynecologist", "val1": 20, "val2": 34, "pct": 0.588}, {"spec": "Family Medicine", "val1": 9, "val2": 10, "pct": 0.9}, {"spec": "Otorhinolaryngologist", "val1": 6, "val2": 10, "pct": 0.6}, {"spec": "Registered Midwife", "val1": 8, "val2": 10, "pct": 0.8}, {"spec": "General Practitioner", "val1": 6, "val2": 10, "pct": 0.6}], "total": {"val1": 76, "val2": 107, "pct": 0.71}}, "3X": {"items": [{"spec": "Pediatrician", "val1": 9, "val2": 10, "pct": 0.9}, {"spec": "OB Gynecologist", "val1": 7, "val2": 10, "pct": 0.7}, {"spec": "Family Medicine", "val1": 5, "val2": 5, "pct": 1}, {"spec": "Otorhinolaryngologist", "val1": 5, "val2": 5, "pct": 1}], "total": {"val1": 26, "val2": 30, "pct": 0.867}}, "2X+3X": {"items": [{"spec": "Pediatrician", "val1": 36, "val2": 43, "pct": 0.837}, {"spec": "OB Gynecologist", "val1": 27, "val2": 44, "pct": 0.614}, {"spec": "Family Medicine", "val1": 14, "val2": 15, "pct": 0.933}, {"spec": "Otorhinolaryngologist", "val1": 11, "val2": 15, "pct": 0.733}, {"spec": "Registered Midwife", "val1": 8, "val2": 10, "pct": 0.8}, {"spec": "General Practitioner", "val1": 6, "val2": 10, "pct": 0.6}], "total": null}}, "freq": {"1X": {"items": [{"spec": "Mercury Account", "val1": 3, "val2": 25, "pct": 0.12}, {"spec": "Trade Account", "val1": 5, "val2": 25, "pct": 0.2}], "total": {"val1": 8, "val2": 50, "pct": 0.16}}, "2X": {"items": [{"spec": "Pediatrician", "val1": 17, "val2": 35, "pct": 0.486}, {"spec": "OB Gynecologist", "val1": 13, "val2": 35, "pct": 0.371}, {"spec": "Family Medicine", "val1": 7, "val2": 10, "pct": 0.7}, {"spec": "Otorhinolaryngologist", "val1": 5, "val2": 10, "pct": 0.5}, {"spec": "Registered Midwife", "val1": 3, "val2": 10, "pct": 0.3}, {"spec": "General Practitioner", "val1": 4, "val2": 10, "pct": 0.4}], "total": {"val1": 49, "val2": 110, "pct": 0.445}}, "3X": {"items": [{"spec": "Pediatrician", "val1": 6, "val2": 10, "pct": 0.6}, {"spec": "OB Gynecologist", "val1": 4, "val2": 10, "pct": 0.4}, {"spec": "Family Medicine", "val1": 5, "val2": 5, "pct": 1}, {"spec": "Otorhinolaryngologist", "val1": 4, "val2": 5, "pct": 0.8}], "total": {"val1": 19, "val2": 30, "pct": 0.633}}, "2X+3X": {"items": [{"spec": "Pediatrician", "val1": 23, "val2": 45, "pct": 0.511}, {"spec": "OB Gynecologist", "val1": 17, "val2": 45, "pct": 0.378}, {"spec": "Family Medicine", "val1": 12, "val2": 15, "pct": 0.8}, {"spec": "Otorhinolaryngologist", "val1": 9, "val2": 15, "pct": 0.6}, {"spec": "Registered Midwife", "val1": 3, "val2": 10, "pct": 0.3}, {"spec": "General Practitioner", "val1": 4, "val2": 10, "pct": 0.4}], "total": null}}}, {"label": "YEAR 2026 CYCLE 5 (May 2026)", "group_summary": [{"group": "1X", "md_universe": 50, "md_list": 50, "adj_md_list": 50, "md_covered": 8, "right_freq": 8, "adj_call_rate": 0.16, "adj_call_reach": 0.16, "adj_call_freq": 0.16}, {"group": "2X", "md_universe": 110, "md_list": 110, "adj_md_list": 110, "md_covered": 54, "right_freq": 35, "adj_call_rate": 0.439, "adj_call_reach": 0.491, "adj_call_freq": 0.318}, {"group": "3X", "md_universe": 30, "md_list": 30, "adj_md_list": 30, "md_covered": 23, "right_freq": 10, "adj_call_rate": 0.592, "adj_call_reach": 0.767, "adj_call_freq": 0.333}, {"group": "TOTAL", "md_universe": 243, "md_list": 190, "adj_md_list": 190, "md_covered": 85, "right_freq": 53, "adj_call_rate": 0.429, "adj_call_reach": 0.447, "adj_call_freq": 0.279}], "rate": {"1X": {"items": [{"spec": "Mercury Account", "val1": 4, "val2": 25, "pct": 0.16}, {"spec": "Trade Account", "val1": 4, "val2": 25, "pct": 0.16}], "total": {"val1": 8, "val2": 50, "pct": 0.16}}, "2X": {"items": [{"spec": "Pediatrician", "val1": 31, "val2": 61, "pct": 0.508}, {"spec": "OB Gynecologist", "val1": 24, "val2": 59, "pct": 0.407}, {"spec": "Family Medicine", "val1": 4, "val2": 14, "pct": 0.286}, {"spec": "Otorhinolaryngologist", "val1": 8, "val2": 18, "pct": 0.444}, {"spec": "Registered Midwife", "val1": 6, "val2": 16, "pct": 0.375}, {"spec": "General Practitioner", "val1": 9, "val2": 19, "pct": 0.474}], "total": {"val1": 82, "val2": 187, "pct": 0.439}}, "3X": {"items": [{"spec": "Pediatrician", "val1": 19, "val2": 27, "pct": 0.704}, {"spec": "OB Gynecologist", "val1": 10, "val2": 23, "pct": 0.435}, {"spec": "Family Medicine", "val1": 8, "val2": 11, "pct": 0.727}, {"spec": "Otorhinolaryngologist", "val1": 5, "val2": 10, "pct": 0.5}], "total": {"val1": 42, "val2": 71, "pct": 0.592}}, "2X+3X": {"items": [{"spec": "Pediatrician", "val1": 50, "val2": 88, "pct": 0.568}, {"spec": "OB Gynecologist", "val1": 34, "val2": 82, "pct": 0.415}, {"spec": "Family Medicine", "val1": 12, "val2": 25, "pct": 0.48}, {"spec": "Otorhinolaryngologist", "val1": 13, "val2": 28, "pct": 0.464}, {"spec": "Registered Midwife", "val1": 6, "val2": 16, "pct": 0.375}, {"spec": "General Practitioner", "val1": 9, "val2": 19, "pct": 0.474}], "total": null}}, "reach": {"1X": {"items": [{"spec": "Mercury Account", "val1": 4, "val2": 25, "pct": 0.16}, {"spec": "Trade Account", "val1": 4, "val2": 25, "pct": 0.16}], "total": {"val1": 8, "val2": 50, "pct": 0.16}}, "2X": {"items": [{"spec": "Pediatrician", "val1": 20, "val2": 35, "pct": 0.571}, {"spec": "OB Gynecologist", "val1": 14, "val2": 35, "pct": 0.4}, {"spec": "Family Medicine", "val1": 4, "val2": 10, "pct": 0.4}, {"spec": "Otorhinolaryngologist", "val1": 5, "val2": 10, "pct": 0.5}, {"spec": "Registered Midwife", "val1": 5, "val2": 10, "pct": 0.5}, {"spec": "General Practitioner", "val1": 6, "val2": 10, "pct": 0.6}], "total": {"val1": 54, "val2": 110, "pct": 0.491}}, "3X": {"items": [{"spec": "Pediatrician", "val1": 8, "val2": 10, "pct": 0.8}, {"spec": "OB Gynecologist", "val1": 7, "val2": 10, "pct": 0.7}, {"spec": "Family Medicine", "val1": 5, "val2": 5, "pct": 1}, {"spec": "Otorhinolaryngologist", "val1": 3, "val2": 5, "pct": 0.6}], "total": {"val1": 23, "val2": 30, "pct": 0.767}}, "2X+3X": {"items": [{"spec": "Pediatrician", "val1": 28, "val2": 45, "pct": 0.622}, {"spec": "OB Gynecologist", "val1": 21, "val2": 45, "pct": 0.467}, {"spec": "Family Medicine", "val1": 9, "val2": 15, "pct": 0.6}, {"spec": "Otorhinolaryngologist", "val1": 8, "val2": 15, "pct": 0.533}, {"spec": "Registered Midwife", "val1": 5, "val2": 10, "pct": 0.5}, {"spec": "General Practitioner", "val1": 6, "val2": 10, "pct": 0.6}], "total": null}}, "freq": {"1X": {"items": [{"spec": "Mercury Account", "val1": 4, "val2": 25, "pct": 0.16}, {"spec": "Trade Account", "val1": 4, "val2": 25, "pct": 0.16}], "total": {"val1": 8, "val2": 50, "pct": 0.16}}, "2X": {"items": [{"spec": "Pediatrician", "val1": 13, "val2": 35, "pct": 0.371}, {"spec": "OB Gynecologist", "val1": 11, "val2": 35, "pct": 0.314}, {"spec": "Family Medicine", "val1": 2, "val2": 10, "pct": 0.2}, {"spec": "Otorhinolaryngologist", "val1": 4, "val2": 10, "pct": 0.4}, {"spec": "Registered Midwife", "val1": 2, "val2": 10, "pct": 0.2}, {"spec": "General Practitioner", "val1": 3, "val2": 10, "pct": 0.3}], "total": {"val1": 35, "val2": 110, "pct": 0.318}}, "3X": {"items": [{"spec": "Pediatrician", "val1": 5, "val2": 10, "pct": 0.5}, {"spec": "OB Gynecologist", "val1": 1, "val2": 10, "pct": 0.1}, {"spec": "Family Medicine", "val1": 2, "val2": 5, "pct": 0.4}, {"spec": "Otorhinolaryngologist", "val1": 2, "val2": 5, "pct": 0.4}], "total": {"val1": 10, "val2": 30, "pct": 0.333}}, "2X+3X": {"items": [{"spec": "Pediatrician", "val1": 18, "val2": 45, "pct": 0.4}, {"spec": "OB Gynecologist", "val1": 12, "val2": 45, "pct": 0.267}, {"spec": "Family Medicine", "val1": 4, "val2": 15, "pct": 0.267}, {"spec": "Otorhinolaryngologist", "val1": 6, "val2": 15, "pct": 0.4}, {"spec": "Registered Midwife", "val1": 2, "val2": 10, "pct": 0.2}, {"spec": "General Practitioner", "val1": 3, "val2": 10, "pct": 0.3}], "total": null}}}, {"label": "YEAR 2026 CYCLE 6 (June 01, 2026 - June 30, 2026)", "group_summary": [{"group": "1X", "md_universe": 50, "md_list": 50, "adj_md_list": 50, "md_covered": 11, "right_freq": 11, "adj_call_rate": 0.22, "adj_call_reach": null, "adj_call_freq": null}, {"group": "2X", "md_universe": 114, "md_list": 110, "adj_md_list": 101, "md_covered": 64, "right_freq": 52, "adj_call_rate": 0.571, "adj_call_reach": null, "adj_call_freq": null}, {"group": "3X", "md_universe": 30, "md_list": 30, "adj_md_list": 30, "md_covered": 24, "right_freq": 9, "adj_call_rate": 0.58, "adj_call_reach": null, "adj_call_freq": null}, {"group": "TOTAL", "md_universe": 247, "md_list": 190, "adj_md_list": 181, "md_covered": 99, "right_freq": 72, "adj_call_rate": 0.515, "adj_call_reach": null, "adj_call_freq": null}], "rate": {"1X": {"items": [{"spec": "Mercury Account", "val1": 2, "val2": 25, "pct": 0.08}, {"spec": "Trade Account", "val1": 9, "val2": 25, "pct": 0.36}], "total": {"val1": 11, "val2": 50, "pct": 0.22}}, "2X": {"items": [{"spec": "Pediatrician", "val1": 38, "val2": 59, "pct": 0.644}, {"spec": "OB Gynecologist", "val1": 11, "val2": 41, "pct": 0.268}, {"spec": "Family Medicine", "val1": 12, "val2": 17, "pct": 0.706}, {"spec": "Otorhinolaryngologist", "val1": 9, "val2": 17, "pct": 0.529}, {"spec": "Registered Midwife", "val1": 10, "val2": 15, "pct": 0.667}, {"spec": "General Practitioner", "val1": 16, "val2": 19, "pct": 0.842}], "total": {"val1": 96, "val2": 168, "pct": 0.571}}, "3X": {"items": [{"spec": "Pediatrician", "val1": 16, "val2": 28, "pct": 0.571}, {"spec": "OB Gynecologist", "val1": 8, "val2": 23, "pct": 0.348}, {"spec": "Family Medicine", "val1": 10, "val2": 15, "pct": 0.667}, {"spec": "Otorhinolaryngologist", "val1": 13, "val2": 15, "pct": 0.867}], "total": {"val1": 47, "val2": 81, "pct": 0.58}}, "2X+3X": {"items": [{"spec": "Pediatrician", "val1": 54, "val2": 87, "pct": 0.621}, {"spec": "OB Gynecologist", "val1": 19, "val2": 64, "pct": 0.297}, {"spec": "Family Medicine", "val1": 22, "val2": 32, "pct": 0.688}, {"spec": "Otorhinolaryngologist", "val1": 22, "val2": 32, "pct": 0.688}, {"spec": "Registered Midwife", "val1": 10, "val2": 15, "pct": 0.667}, {"spec": "General Practitioner", "val1": 16, "val2": 19, "pct": 0.842}], "total": null}}, "reach": {"1X": {"items": [{"spec": "Mercury Account", "val1": 2, "val2": 25, "pct": 0.08}, {"spec": "Trade Account", "val1": 9, "val2": 25, "pct": 0.36}], "total": {"val1": 11, "val2": 50, "pct": 0.22}}, "2X": {"items": [{"spec": "Pediatrician", "val1": 23, "val2": 31, "pct": 0.742}, {"spec": "OB Gynecologist", "val1": 9, "val2": 30, "pct": 0.3}, {"spec": "Family Medicine", "val1": 9, "val2": 10, "pct": 0.9}, {"spec": "Otorhinolaryngologist", "val1": 5, "val2": 10, "pct": 0.5}, {"spec": "Registered Midwife", "val1": 9, "val2": 10, "pct": 0.9}, {"spec": "General Practitioner", "val1": 9, "val2": 10, "pct": 0.9}], "total": {"val1": 64, "val2": 101, "pct": 0.634}}, "3X": {"items": [{"spec": "Pediatrician", "val1": 8, "val2": 10, "pct": 0.8}, {"spec": "OB Gynecologist", "val1": 6, "val2": 10, "pct": 0.6}, {"spec": "Family Medicine", "val1": 5, "val2": 5, "pct": 1}, {"spec": "Otorhinolaryngologist", "val1": 5, "val2": 5, "pct": 1}], "total": {"val1": 24, "val2": 30, "pct": 0.8}}, "2X+3X": {"items": [{"spec": "Pediatrician", "val1": 31, "val2": 41, "pct": 0.756}, {"spec": "OB Gynecologist", "val1": 15, "val2": 40, "pct": 0.375}, {"spec": "Family Medicine", "val1": 14, "val2": 15, "pct": 0.933}, {"spec": "Otorhinolaryngologist", "val1": 10, "val2": 15, "pct": 0.667}, {"spec": "Registered Midwife", "val1": 9, "val2": 10, "pct": 0.9}, {"spec": "General Practitioner", "val1": 9, "val2": 10, "pct": 0.9}], "total": null}}, "freq": {"1X": {"items": [{"spec": "Mercury Account", "val1": 2, "val2": 25, "pct": 0.08}, {"spec": "Trade Account", "val1": 9, "val2": 25, "pct": 0.36}], "total": {"val1": 11, "val2": 50, "pct": 0.22}}, "2X": {"items": [{"spec": "Pediatrician", "val1": 19, "val2": 35, "pct": 0.543}, {"spec": "OB Gynecologist", "val1": 11, "val2": 35, "pct": 0.314}, {"spec": "Family Medicine", "val1": 5, "val2": 10, "pct": 0.5}, {"spec": "Otorhinolaryngologist", "val1": 4, "val2": 10, "pct": 0.4}, {"spec": "Registered Midwife", "val1": 5, "val2": 10, "pct": 0.5}, {"spec": "General Practitioner", "val1": 8, "val2": 10, "pct": 0.8}], "total": {"val1": 52, "val2": 110, "pct": 0.473}}, "3X": {"items": [{"spec": "Pediatrician", "val1": 2, "val2": 10, "pct": 0.2}, {"spec": "OB Gynecologist", "val1": 2, "val2": 10, "pct": 0.2}, {"spec": "Family Medicine", "val1": 2, "val2": 5, "pct": 0.4}, {"spec": "Otorhinolaryngologist", "val1": 3, "val2": 5, "pct": 0.6}], "total": {"val1": 9, "val2": 30, "pct": 0.3}}, "2X+3X": {"items": [{"spec": "Pediatrician", "val1": 21, "val2": 45, "pct": 0.467}, {"spec": "OB Gynecologist", "val1": 13, "val2": 45, "pct": 0.289}, {"spec": "Family Medicine", "val1": 7, "val2": 15, "pct": 0.467}, {"spec": "Otorhinolaryngologist", "val1": 7, "val2": 15, "pct": 0.467}, {"spec": "Registered Midwife", "val1": 5, "val2": 10, "pct": 0.5}, {"spec": "General Practitioner", "val1": 8, "val2": 10, "pct": 0.8}], "total": null}}}];
+let CYCLES = DEFAULT_CYCLES;
+const SPEC_ORDER = ["Pediatrician","OB Gynecologist","Family Medicine","Otorhinolaryngologist","Registered Midwife","General Practitioner","Mercury Account","Trade Account"];
+const CLASS_ORDER = ["1X","2X","3X","2X+3X"];
+const CLASS_LABEL = {"1X":"Class 1X — Trade / Institutional","2X":"Class 2X — Standard Coverage","3X":"Class 3X — Key Accounts","2X+3X":"Class 2X + 3X — Combined Physician Base"};
+const METRIC_META = {
+  rate:  {title:"Call Rate",  sub:"Actual Calls / Adjusted Target", col1:"Actual Calls", col2:"Adj. Target"},
+  reach: {title:"Call Reach", sub:"MD Covered / Adjusted MD List",  col1:"MD Covered",   col2:"Adj. MD List"},
+  freq:  {title:"Call Frequency", sub:"Right Frequency / MD List",  col1:"Right Freq.",  col2:"MD List"}
+};
+const GROUP_COLOR = {"1X":"#f0a93b","2X":"#4c8dff","3X":"#17bfa5","TOTAL":"#9b7bff"};
+
+let state = { cycleIdx: CYCLES.length - 1, metric: "rate", cls: "2X" };
+let groupChart, specChart, trendChart;
+
+function pct(v){ return (v==null) ? "—" : (Math.round(v*1000)/10).toFixed(1)+"%"; }
+function fmtNum(v){ return (v==null) ? "—" : v; }
+
+function computedGroupRow(g){
+  // derive reach/freq if missing from source cols, always recompute for consistency
+  const reach = (g.md_covered!=null && g.adj_md_list) ? g.md_covered/g.adj_md_list : g.adj_call_reach;
+  const freq  = (g.right_freq!=null && g.md_list) ? g.right_freq/g.md_list : g.adj_call_freq;
+  return {...g, adj_call_reach: reach, adj_call_freq: freq};
+}
+
+function buildCycleNav(){
+  const nav = document.getElementById('cycleNav');
+  nav.innerHTML = '';
+  CYCLES.forEach((c, idx) => {
+    const b = document.createElement('button');
+    b.className = 'cycle-btn' + (idx===state.cycleIdx ? ' active':'');
+    const short = c.label.replace('YEAR 2026 CYCLE ', 'CYCLE ').split(' (')[0];
+    b.innerHTML = `<span class="cb-num">${short}</span><span class="cb-date">${(c.label.match(/\(([^)]+)\)/)||[])[1]||''}</span>`;
+    b.onclick = () => { state.cycleIdx = idx; render(); };
+    nav.appendChild(b);
+  });
+}
+
+function setRing(el, value){
+  const r = 58, C = 2*Math.PI*r;
+  el.style.strokeDasharray = C;
+  const v = Math.max(0, Math.min(1, value||0));
+  el.style.strokeDashoffset = C * (1 - v);
+}
+
+function isLightMode(){ return document.documentElement.classList.contains('light'); }
+
+function themeColors(){
+  return isLightMode()
+    ? { tick:'#54687c', tick2:'#7893a8', grid:'rgba(20,45,70,0.08)', tooltipBg:'#ffffff', tooltipBorder:'#dce4ec', titleColor:'#16283a', bodyColor:'#33475a', legend:'#33475a' }
+    : { tick:'#9fb4c8', tick2:'#6d859c', grid:'rgba(255,255,255,0.04)', tooltipBg:'#0e1c2b', tooltipBorder:'#21384f', titleColor:'#eaf2f8', bodyColor:'#c7d7e5', legend:'#9fb4c8' };
+}
+
+function ringColorFor(v){
+  const light = isLightMode();
+  if (v >= 0.7) return light ? '#1f9c57' : '#2fbf6a';
+  if (v >= 0.45) return light ? '#b9790a' : '#f0a93b';
+  return light ? '#c93450' : '#e5566d';
+}
+
+function gapColorFor(gap){
+  // gap = target - actual. 0 or negative (met/exceeded target) = good, small shortfall = warn, large shortfall = bad
+  const light = isLightMode();
+  if (gap <= 0) return light ? '#1f9c57' : '#2fbf6a';
+  if (gap <= 5) return light ? '#b9790a' : '#f0a93b';
+  return light ? '#c93450' : '#e5566d';
+}
+
+function trendArrow(cur, prev){
+  if (prev==null || cur==null) return '<span class="tr-flat">FIRST CYCLE ON RECORD</span>';
+  const diff = cur - prev;
+  const pp = (Math.round(Math.abs(diff)*1000)/10).toFixed(1);
+  if (Math.abs(diff) < 0.001) return '<span class="tr-flat">— flat vs prior cycle</span>';
+  if (diff > 0) return `<span class="tr-up">▲ +${pp} pts vs prior cycle</span>`;
+  return `<span class="tr-down">▼ -${pp} pts vs prior cycle</span>`;
+}
+
+function renderHero(){
+  const c = CYCLES[state.cycleIdx];
+  const prev = state.cycleIdx > 0 ? CYCLES[state.cycleIdx-1] : null;
+  document.getElementById('cycleLabel').textContent = c.label.replace('YEAR 2026 ', '');
+
+  const total = computedGroupRow(c.group_summary.find(g=>g.group==='TOTAL'));
+  const prevTotal = prev ? computedGroupRow(prev.group_summary.find(g=>g.group==='TOTAL')) : null;
+
+  document.getElementById('ucUniverse').textContent = total.md_universe;
+  document.getElementById('ucAdjList').textContent = total.adj_md_list;
+  document.getElementById('ucCovered').textContent = total.md_covered;
+
+  const metrics = {rate: total.adj_call_rate, reach: total.adj_call_reach, freq: total.adj_call_freq};
+  const prevMetrics = prevTotal ? {rate: prevTotal.adj_call_rate, reach: prevTotal.adj_call_reach, freq: prevTotal.adj_call_freq} : {};
+
+  ['rate','reach','freq'].forEach(m=>{
+    const capKey = m.charAt(0).toUpperCase()+m.slice(1);
+    document.getElementById('val'+capKey).textContent = pct(metrics[m]);
+    const ring = document.getElementById('ring'+capKey);
+    setRing(ring, metrics[m]);
+    ring.style.stroke = ringColorFor(metrics[m]||0);
+    document.getElementById('trend'+capKey).innerHTML = trendArrow(metrics[m], prevMetrics[m]);
+  });
+}
+
+function renderGroupSection(){
+  const c = CYCLES[state.cycleIdx];
+  const rows = c.group_summary.map(computedGroupRow);
+  const order = ["1X","2X","3X","TOTAL"];
+  const sorted = order.map(g => rows.find(r=>r.group===g)).filter(Boolean);
+
+  const legend = document.getElementById('groupLegend');
+  legend.innerHTML = ["1X","2X","3X","TOTAL"].map(g=>`<span class="leg-item"><i style="background:${GROUP_COLOR[g]}"></i>${g}</span>`).join('');
+
+  const tbody = document.getElementById('groupTableBody');
+  tbody.innerHTML = sorted.map(r => `
+    <tr class="${r.group==='TOTAL' ? 'row-total':''}">
+      <td><span class="pill" style="--pc:${GROUP_COLOR[r.group]}">${r.group}</span></td>
+      <td>${fmtNum(r.md_universe)}</td>
+      <td>${fmtNum(r.md_list)}</td>
+      <td>${fmtNum(r.adj_md_list)}</td>
+      <td>${fmtNum(r.md_covered)}</td>
+      <td>${fmtNum(r.right_freq)}</td>
+      <td>${pct(r.adj_call_rate)}</td>
+      <td>${pct(r.adj_call_reach)}</td>
+      <td>${pct(r.adj_call_freq)}</td>
+    </tr>`).join('');
+
+  const labels = sorted.map(r=>r.group);
+  const dataRate = sorted.map(r=>+(r.adj_call_rate*100).toFixed(1));
+  const dataReach = sorted.map(r=>+(r.adj_call_reach*100).toFixed(1));
+  const dataFreq = sorted.map(r=>+(r.adj_call_freq*100).toFixed(1));
+
+  const ctx = document.getElementById('groupChart');
+  if (groupChart) groupChart.destroy();
+  groupChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label:'Call Rate', data: dataRate, backgroundColor:'#4c8dff', borderRadius:4, maxBarThickness:26 },
+        { label:'Call Reach', data: dataReach, backgroundColor:'#17bfa5', borderRadius:4, maxBarThickness:26 },
+        { label:'Call Frequency', data: dataFreq, backgroundColor:'#f0a93b', borderRadius:4, maxBarThickness:26 },
+      ]
+    },
+    options: chartBaseOptions('%')
+  });
+}
+
+function chartBaseOptions(suffix){
+  const tc = themeColors();
+  return {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{
+      legend:{ labels:{ color:tc.legend, font:{family:"'Inter',sans-serif", size:11}, usePointStyle:true, boxWidth:8 } },
+      tooltip:{ backgroundColor:tc.tooltipBg, borderColor:tc.tooltipBorder, borderWidth:1, titleColor:tc.titleColor, bodyColor:tc.bodyColor,
+        callbacks:{ label:(ctx)=> ` ${ctx.dataset.label}: ${ctx.parsed.y}${suffix}` } }
+    },
+    scales:{
+      x:{ ticks:{ color:tc.tick, font:{family:"'Inter',sans-serif", size:11} }, grid:{ color:tc.grid } },
+      y:{ ticks:{ color:tc.tick2, font:{family:"'JetBrains Mono',monospace", size:10}, callback:v=>v+suffix }, grid:{ color:tc.grid }, beginAtZero:true }
+    }
+  };
+}
+
+function buildClassTabs(){
+  const wrap = document.getElementById('classTabs');
+  wrap.innerHTML = '';
+  CLASS_ORDER.forEach(cls => {
+    const c = CYCLES[state.cycleIdx][state.metric][cls];
+    if (!c) return;
+    const b = document.createElement('button');
+    b.className = 'class-tab' + (cls===state.cls ? ' active':'');
+    b.textContent = cls;
+    b.onclick = () => { state.cls = cls; renderSpecSection(); };
+    wrap.appendChild(b);
+  });
+}
+
+const GAP_LABEL = {
+  rate:  "Gap = Adj. Target − Actual Calls",
+  reach: "Gap = Adj. MD List − MD Covered",
+  freq:  "Gap = Adj. MD List − Right Frequency"
+};
+
+function renderSpecSection(){
+  buildClassTabs();
+  const meta = METRIC_META[state.metric];
+  const bucket = CYCLES[state.cycleIdx][state.metric][state.cls];
+  document.getElementById('specTableHead').innerHTML =
+    `<tr><th>Specialization</th><th>${meta.col1}</th><th>${meta.col2}</th><th>Gap</th><th>%</th></tr>`;
+  document.getElementById('specSub').textContent = GAP_LABEL[state.metric];
+
+  if (!bucket){
+    document.getElementById('specTableBody').innerHTML = '<tr><td colspan="5" class="empty">No data for this class in the selected cycle.</td></tr>';
+    if (specChart) specChart.destroy();
+    return;
+  }
+
+  let items = bucket.items.slice();
+  items.sort((a,b) => SPEC_ORDER.indexOf(a.spec) - SPEC_ORDER.indexOf(b.spec));
+
+  let total = bucket.total;
+  if (!total){
+    const v1 = items.reduce((s,it)=> s + (typeof it.val1==='number'?it.val1:0), 0);
+    const v2 = items.reduce((s,it)=> s + (typeof it.val2==='number'?it.val2:0), 0);
+    total = { val1: v1, val2: v2, pct: v2 ? v1/v2 : 0 };
+  }
+
+  const gapOf = (it) => (typeof it.val1==='number' && typeof it.val2==='number') ? (it.val2 - it.val1) : null;
+  const totalGap = (typeof total.val1==='number' && typeof total.val2==='number') ? (total.val2 - total.val1) : null;
+
+  const tbody = document.getElementById('specTableBody');
+  tbody.innerHTML = items.map(it => {
+    const gap = gapOf(it);
+    return `
+    <tr>
+      <td>${it.spec}</td>
+      <td>${fmtNum(it.val1)}</td>
+      <td>${fmtNum(it.val2)}</td>
+      <td style="color:${gapColorFor(gap==null?0:gap)}; font-weight:600;">${gap==null?'—':gap}</td>
+      <td><span class="cellbar"><i style="width:${Math.min(100,(it.pct||0)*100)}%; background:${ringColorFor(it.pct||0)}"></i></span>${pct(it.pct)}</td>
+    </tr>`;
+  }).join('') + `
+    <tr class="row-total">
+      <td>${state.cls} Class Total</td>
+      <td>${fmtNum(total.val1)}</td>
+      <td>${fmtNum(total.val2)}</td>
+      <td>${totalGap==null?'—':totalGap}</td>
+      <td>${pct(total.pct)}</td>
+    </tr>`;
+
+  const ctx = document.getElementById('specChart');
+  if (specChart) specChart.destroy();
+  const gapData = items.map(it => { const g = gapOf(it); return g==null ? 0 : +g.toFixed(1); });
+  specChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: items.map(it=>it.spec),
+      datasets: [{
+        label: meta.title + ' Gap',
+        data: gapData,
+        backgroundColor: items.map(it => gapColorFor(gapOf(it)==null?0:gapOf(it))),
+        borderRadius: 5,
+        maxBarThickness: 30
+      }]
+    },
+    options: (() => { const tc = themeColors(); return {
+      responsive:true, maintainAspectRatio:false, indexAxis:'y',
+      plugins:{
+        legend:{ display:false },
+        tooltip:{ backgroundColor:tc.tooltipBg, borderColor:tc.tooltipBorder, borderWidth:1, titleColor:tc.titleColor, bodyColor:tc.bodyColor,
+          callbacks:{ label:(ctx)=> ` Gap: ${ctx.parsed.x}` } }
+      },
+      scales:{
+        x:{ ticks:{ color:tc.tick2, font:{family:"'JetBrains Mono',monospace", size:10} }, grid:{ color:tc.grid }, beginAtZero:true },
+        y:{ ticks:{ color:tc.bodyColor, font:{family:"'Inter',sans-serif", size:11.5} }, grid:{ display:false } }
+      }
+    }; })()
+  });
+}
+
+function renderTrend(){
+  const labels = CYCLES.map(c => c.label.match(/CYCLE\s*(\d+)/)[0]);
+  const totals = CYCLES.map(c => computedGroupRow(c.group_summary.find(g=>g.group==='TOTAL')));
+  const rate = totals.map(t=>+(t.adj_call_rate*100).toFixed(1));
+  const reach = totals.map(t=>+(t.adj_call_reach*100).toFixed(1));
+  const freq = totals.map(t=>+(t.adj_call_freq*100).toFixed(1));
+
+  const ctx = document.getElementById('trendChart');
+  if (trendChart) trendChart.destroy();
+  trendChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label:'Call Rate', data: rate, borderColor:'#4c8dff', backgroundColor:'rgba(76,141,255,0.08)', tension:0.35, fill:true, pointRadius:4, pointBackgroundColor:'#4c8dff' },
+        { label:'Call Reach', data: reach, borderColor:'#17bfa5', backgroundColor:'rgba(23,191,165,0.08)', tension:0.35, fill:true, pointRadius:4, pointBackgroundColor:'#17bfa5' },
+        { label:'Call Frequency', data: freq, borderColor:'#f0a93b', backgroundColor:'rgba(240,169,59,0.08)', tension:0.35, fill:true, pointRadius:4, pointBackgroundColor:'#f0a93b' },
+      ]
+    },
+    options: chartBaseOptions('%')
+  });
+}
+
+function bindControls(){
+  document.querySelectorAll('.seg-btn').forEach(btn=>{
+    btn.onclick = () => {
+      document.querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      state.metric = btn.dataset.metric;
+      renderSpecSection();
+    };
+  });
+}
+
+function render(){
+  buildCycleNav();
+  renderHero();
+  renderGroupSection();
+  renderSpecSection();
+  renderTrend();
+}
+
+function applyTheme(light){
+  document.documentElement.classList.toggle('light', light);
+  document.getElementById('themeIconMoon').style.display = light ? 'none' : 'block';
+  document.getElementById('themeIconSun').style.display = light ? 'block' : 'none';
+  render();
+}
+
+function bindThemeAndEdit(){
+  document.getElementById('themeToggle').onclick = () => {
+    applyTheme(!isLightMode());
+  };
+
+  const overlay = document.getElementById('editOverlay');
+  const openEditor = () => {
+    document.getElementById('editArea').value = JSON.stringify(CYCLES, null, 2);
+    document.getElementById('editError').textContent = '';
+    overlay.style.display = 'flex';
+  };
+  const closeEditor = () => { overlay.style.display = 'none'; };
+
+  document.getElementById('editToggle').onclick = openEditor;
+  document.getElementById('editClose').onclick = closeEditor;
+  document.getElementById('editCancel').onclick = closeEditor;
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) closeEditor(); });
+
+  document.getElementById('editApply').onclick = () => {
+    const raw = document.getElementById('editArea').value;
+    try{
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed) || !parsed.length) throw new Error('Data must be a non-empty JSON array of cycles.');
+      CYCLES = parsed;
+      state.cycleIdx = Math.min(state.cycleIdx, CYCLES.length - 1);
+      render();
+      saveData();
+      closeEditor();
+    } catch(err){
+      document.getElementById('editError').textContent = 'Invalid JSON — ' + err.message;
+    }
+  };
+
+  document.getElementById('editReset').onclick = () => {
+    resetData();
+    document.getElementById('editArea').value = JSON.stringify(CYCLES, null, 2);
+    document.getElementById('editError').textContent = '';
+  };
+
+  let textEditActive = false;
+  const textBtn = document.getElementById('textEditToggle');
+  const textLabel = document.getElementById('textEditLabel');
+  const banner = document.getElementById('textEditBanner');
+  document.querySelectorAll('.editable-text').forEach(el => {
+    el.addEventListener('blur', () => { if (textEditActive) saveText(); });
+  });
+  textBtn.onclick = () => {
+    textEditActive = !textEditActive;
+    document.querySelectorAll('.editable-text').forEach(el => {
+      if (textEditActive) el.setAttribute('contenteditable', 'true');
+      else el.removeAttribute('contenteditable');
+    });
+    textBtn.classList.toggle('active', textEditActive);
+    textLabel.textContent = textEditActive ? 'Done' : 'Edit Text';
+    banner.classList.toggle('show', textEditActive);
+    if (!textEditActive) saveText();
+  };
+
+  document.getElementById('textResetBtn').onclick = (e) => { e.preventDefault(); resetText(); };
+}
+
+const STORAGE_DATA_KEY = 'ryan-dashboard-cycles-override';
+const STORAGE_TEXT_KEY = 'ryan-dashboard-text-overrides';
+
+async function loadSavedData(){
+  if (!window.storage) return;
+  try{
+    const res = await window.storage.get(STORAGE_DATA_KEY, false);
+    if (res && res.value){
+      const parsed = JSON.parse(res.value);
+      if (Array.isArray(parsed) && parsed.length) CYCLES = parsed;
+    }
+  } catch(e){ /* no saved override yet, or storage unavailable — keep defaults */ }
+}
+
+async function saveData(){
+  if (!window.storage) return;
+  try{ await window.storage.set(STORAGE_DATA_KEY, JSON.stringify(CYCLES), false); }
+  catch(e){ console.warn('Could not save dashboard data', e); }
+}
+
+async function loadSavedText(){
+  if (!window.storage) return;
+  try{
+    const res = await window.storage.get(STORAGE_TEXT_KEY, false);
+    if (res && res.value){
+      const map = JSON.parse(res.value);
+      Object.entries(map).forEach(([key, val]) => {
+        const el = document.querySelector(`[data-ek="${key}"]`);
+        if (el) el.textContent = val;
+      });
+    }
+  } catch(e){ /* no saved text yet, or storage unavailable — keep defaults */ }
+}
+
+async function saveText(){
+  if (!window.storage) return;
+  const map = {};
+  document.querySelectorAll('[data-ek]').forEach(el => { map[el.getAttribute('data-ek')] = el.textContent; });
+  try{ await window.storage.set(STORAGE_TEXT_KEY, JSON.stringify(map), false); }
+  catch(e){ console.warn('Could not save dashboard text', e); }
+}
+
+async function resetData(){
+  CYCLES = DEFAULT_CYCLES;
+  state.cycleIdx = CYCLES.length - 1;
+  if (window.storage){ try{ await window.storage.delete(STORAGE_DATA_KEY, false); } catch(e){} }
+  render();
+}
+
+async function resetText(){
+  document.querySelectorAll('[data-ek]').forEach(el => {
+    const orig = el.getAttribute('data-original');
+    if (orig != null) el.textContent = orig;
+  });
+  if (window.storage){ try{ await window.storage.delete(STORAGE_TEXT_KEY, false); } catch(e){} }
+}
+
+async function init(){
+  document.querySelectorAll('[data-ek]').forEach(el => el.setAttribute('data-original', el.textContent));
+  await loadSavedData();
+  await loadSavedText();
+  bindControls();
+  bindThemeAndEdit();
+  render();
+}
+
+init();
+</script>
+</body>
+</html>
